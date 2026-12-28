@@ -1,0 +1,111 @@
+# ==============================================================================
+# Rust Build Artifacts
+# ==============================================================================
+/target/
+**/target/
+**/*.rs.bk
+*.pdb
+# Note: Cargo.lock is intentionally NOT ignored for binary workspace reproducibility.
+
+# ==============================================================================
+# Secrets, Credentials, Keys & Tokens (NEVER COMMIT)
+# ==============================================================================
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+
+secrets/
+*secret*
+*token*
+*credential*
+!*secret*.example
+!*token*.example
+!*credential*.example
+
+*.key
+*.pem
+*.crt
+*.cer
+*.csr
+*.p12
+*.pfx
+*.jks
+*.age
+*.gpg
+id_rsa*
+id_ed25519*
+
+# Telegram & WireGuard configs
+telegram*.toml
+telegram*.yml
+telegram*.yaml
+telegram*.json
+!telegram*.example.*
+wg*.conf
+wireguard*.conf
+
+# ==============================================================================
+# Local / Production Server Overrides & Inventory (NEVER COMMIT)
+# ==============================================================================
+*.local.yml
+*.local.yaml
+*.local.toml
+*.local.json
+*.prod.yml
+*.prod.yaml
+*.prod.toml
+*.prod.json
+deploy/config/local/
+deploy/config/prod/
+profiles/*.local.yml
+profiles/*.prod.yml
+inventory/
+hosts
+hosts.ini
+hosts.yml
+hosts.yaml
+
+# ==============================================================================
+# Runtime Telemetry, Production Logs, Alerts & Captures
+# ==============================================================================
+*.log
+*.log.*
+*.jsonl
+*.ndjson
+*.gz
+*.zst
+*.tar
+*.tar.gz
+*.tar.zst
+*.pcap
+*.pcapng
+*.dump
+*.core
+
+# Allow synthetic, anonymized test fixtures inside tests/fixtures/
+!tests/fixtures/**/*.jsonl
+!tests/fixtures/**/*.json
+
+# Local runtime directories
+/var/
+/logs/
+/alerts/
+/archive/
+/data/
+/tmp/
+
+# ==============================================================================
+# OS, Editor & Tooling Artifacts
+# ==============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.iml
+.direnv/
