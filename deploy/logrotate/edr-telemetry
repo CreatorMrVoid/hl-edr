@@ -1,0 +1,19 @@
+# Target location: /etc/logrotate.d/edr-telemetry
+# Keeps compressed JSONL telemetry + alert archives bounded well below 6-8 GB.
+/var/log/edr/*.jsonl {
+    daily
+    rotate 21
+    maxsize 250M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    compresscmd /usr/bin/zstd
+    uncompresscmd /usr/bin/unzstd
+    compressext .zst
+    create 0640 edr-collector edr-collector
+    sharedscripts
+    postrotate
+        systemctl kill -s HUP edr-collector.service 2>/dev/null || true
+    endscript
+}

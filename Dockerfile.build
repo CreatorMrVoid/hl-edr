@@ -1,0 +1,28 @@
+# Build and test HL-EDR inside Debian 12 (Bookworm) for 100% glibc ABI compatibility
+# with the target Debian 12 VDS without installing Rust on the developer host.
+#
+# Usage:
+#   # Run fmt, clippy, and all tests:
+#   docker build -f Dockerfile.build --target test .
+#
+#   # Export Debian 12 release binaries to ./dist/:
+#   docker build -f Dockerfile.build --target export --output type=local,dest=./dist .
+
+FROM rust:1-bookworm AS base
+WORKDIR /workspace
+RUN rustup component add rustfmt clippy
+
+FROM base AS builder
+COPY Cargo.toml Cargo.lock* ./
+COPY crates ./crates
+RUN cargo build --release --locked 2>/dev/null || cargo build --release
+
+FROM base AS test
+COPY Cargo.toml Cargo.lock* ./
+COPY crates ./crates
+RUN cargo fmt --all -- --check \
+    && cargo clippy --workspace --all-targets -- -D warnings \
+    && cargo test --workspace -- --nocapture
+
+FROM scratch AS export
+COPY --from=builder /workspace/target/release/edr-collector /edr-collector

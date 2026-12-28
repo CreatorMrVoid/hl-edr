@@ -1,0 +1,25 @@
+# ==============================================================================
+# HL-EDR Recommended /etc/audit/auditd.conf Guardrails
+# Prevents auditd from filling the VDS disk or halting live media services.
+# ==============================================================================
+log_file = /var/log/audit/audit.log
+log_format = ENRICHED
+log_group = adm
+priority_boost = 2
+
+# Async buffered flush avoids HDD iowait spikes / WebRTC jitter
+flush = INCREMENTAL_ASYNC
+freq = 50
+
+# Cap raw auditd storage to 200 MB (50 MB x 4 files) to avoid double-log disk bloat
+max_log_file = 50
+num_logs = 4
+max_log_file_action = ROTATE
+
+# Never HALT or SUSPEND the server if disk space runs low
+space_left = 2048
+space_left_action = SYSLOG
+admin_space_left = 1024
+admin_space_left_action = SYSLOG
+disk_full_action = ROTATE
+disk_error_action = SYSLOG

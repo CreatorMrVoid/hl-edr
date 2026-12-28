@@ -1,0 +1,15 @@
+# Anonymized baseline template for co-located WebRTC/Media + Reverse Proxy services.
+# Copy to profiles/media-proxy-baseline.local.yml (git-ignored) for host-specific tuning.
+version: 1
+services:
+  livekit:
+    expected_executables:
+      - /livekit-server
+    expected_shell_allowed: false
+  caddy:
+    expected_executables:
+      - /usr/bin/caddy
+    expected_shell_allowed: false
+  host_maintenance:
+    allowed_cron_users:
+      - root

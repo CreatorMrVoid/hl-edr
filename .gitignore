@@ -3,6 +3,7 @@
 # ==============================================================================
 /target/
 **/target/
+/dist/
 **/*.rs.bk
 *.pdb
 # Note: Cargo.lock is intentionally NOT ignored for binary workspace reproducibility.

@@ -1,0 +1,49 @@
+# Target location: /etc/systemd/system/edr-collector.service
+# Install binary to: /usr/local/bin/edr-collector
+# Create user: useradd --system --no-create-home --shell /usr/sbin/nologin edr-collector
+# Create log dir: install -d -o edr-collector -g edr-collector -m 0750 /var/log/edr
+[Unit]
+Description=HL-EDR Lightweight Telemetry Collector (Rust)
+After=auditd.service systemd-journald.service
+Wants=auditd.service
+
+[Service]
+Type=simple
+Slice=edr.slice
+User=edr-collector
+Group=edr-collector
+SupplementaryGroups=systemd-journal adm
+
+ExecStart=/usr/local/bin/edr-collector \
+    --audit-log /var/log/audit/audit.log \
+    --output /var/log/edr/events.jsonl \
+    --health-output /var/log/edr/health.json \
+    --enable-journald \
+    --max-events-per-sec 500 \
+    --flush-interval-ms 1000 \
+    --health-interval-secs 60
+
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+Nice=10
+OOMPolicy=kill
+
+# Least-privilege hardening (zero network access, read-only system, minimal caps)
+AmbientCapabilities=CAP_AUDIT_READ CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_AUDIT_READ CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ReadWritePaths=/var/log/edr
+
+[Install]
+WantedBy=multi-user.target

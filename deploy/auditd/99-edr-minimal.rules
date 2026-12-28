@@ -1,0 +1,43 @@
+# ==============================================================================
+# HL-EDR Phase 1: Minimal, Low-Overhead Linux auditd Rule Set (Debian 12 / x86_64)
+# Target location: /etc/audit/rules.d/99-edr-minimal.rules
+# Apply with: augenrules --load
+# ==============================================================================
+
+# Reset previous rules
+-D
+
+# Kernel audit queue size (prevents drops during brief bursts without excess RAM)
+-b 8192
+
+# Failure mode: 1 = printk (NEVER set 2/panic on a production media server)
+-f 1
+
+# Exclude noisy non-security record types
+-a exclude,always -F msgtype=CWD
+-a exclude,always -F msgtype=CRYPTO_KEY_USER
+
+# 1. Process execution monitoring (execve & execveat)
+-a always,exit -F arch=b64 -S execve,execveat -k edr_exec
+-a always,exit -F arch=b32 -S execve,execveat -k edr_exec
+
+# 2. Privilege escalation syscalls (only when effective UID becomes 0 or setuid family)
+-a always,exit -F arch=b64 -S setuid,setgid,setreuid,setregid,setresuid,setresgid -F auid!=4294967295 -k edr_privesc
+
+# 3. Persistence mechanisms (dynamic linker preload, systemd units, cron)
+-w /etc/ld.so.preload -p wa -k edr_persist
+-w /etc/systemd/system/ -p wa -k edr_persist
+-w /lib/systemd/system/ -p wa -k edr_persist
+-w /etc/crontab -p wa -k edr_persist
+-w /etc/cron.d/ -p wa -k edr_persist
+-w /var/spool/cron/crontabs/ -p wa -k edr_persist
+
+# 4. SSH / Privilege configuration tampering
+-w /root/.ssh/authorized_keys -p wa -k edr_auth_files
+-w /etc/ssh/sshd_config -p wa -k edr_auth_files
+-w /etc/sudoers -p wa -k edr_sudoers
+-w /etc/sudoers.d/ -p wa -k edr_sudoers
+
+# 5. Self-protection: watch auditd configuration & rules (EDR-000)
+-w /etc/audit/ -p wa -k edr_audit_cfg
+-w /etc/audisp/ -p wa -k edr_audit_cfg

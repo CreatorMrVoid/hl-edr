@@ -1,0 +1,16 @@
+# Target location: /etc/systemd/system/edr.slice
+# Shared resource guardrails protecting co-located WebRTC/LiveKit & Caddy services.
+[Unit]
+Description=Host-Level EDR Resource Control Slice
+Before=slices.target
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=200M
+MemoryMax=350M
+CPUAccounting=yes
+CPUWeight=20
+# Set CPUQuota after running scripts/stress_test_phase1.sh on the target VDS:
+# CPUQuota=15%
+IOAccounting=yes
+IOWeight=20
