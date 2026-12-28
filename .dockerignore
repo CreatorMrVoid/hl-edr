@@ -3,5 +3,6 @@ target/
 dist/
 *.log
 *.jsonl
+!tests/fixtures/**/*.jsonl
 *.env
 secrets/

@@ -1,0 +1,47 @@
+# Target location: /etc/systemd/system/edr-engine.service
+# Install binary to: /usr/local/bin/edr-engine
+# Create user: useradd --system --no-create-home --shell /usr/sbin/nologin edr-engine
+# Add edr-engine to edr-collector group (read-only access to events.jsonl) or share edr group.
+[Unit]
+Description=HL-EDR Detection-as-Code Engine (Rust, Network-Isolated)
+After=edr-collector.service
+Wants=edr-collector.service
+
+[Service]
+Type=simple
+Slice=edr.slice
+User=edr-engine
+Group=edr-engine
+SupplementaryGroups=edr-collector
+
+ExecStart=/usr/local/bin/edr-engine \
+    --rules-dir /etc/edr/rules \
+    --baseline /etc/edr/baseline.yml \
+    --input /var/log/edr/events.jsonl \
+    --output /var/log/edr/alerts.jsonl
+
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+Nice=10
+OOMPolicy=kill
+
+# Maximum isolation: ZERO capabilities, ZERO network access, read-only system
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ReadOnlyPaths=/etc/edr
+ReadWritePaths=/var/log/edr
+
+[Install]
+WantedBy=multi-user.target

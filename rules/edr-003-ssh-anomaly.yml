@@ -1,0 +1,27 @@
+id: EDR-003
+title: SSH Brute-Force Girişimi Anomalisi
+status: active
+severity: high
+notify: true
+cooldown_secs: 600
+mitre:
+  tactic: Credential Access
+  technique: T1110
+description: >
+  journald SSH/sshd loglarında aynı kaynak IP'den 5 dakika içinde 5 veya daha fazla
+  başarısız kimlik doğrulama / geçersiz kullanıcı denemesi tespit eder.
+logsource:
+  event_type: auth_event
+  source: journald
+detection:
+  condition:
+    raw.auth_outcome_in:
+      - auth_failed
+      - invalid_user
+      - auth_max_attempts
+  threshold:
+    group_by: target.src_ip
+    count: 5
+    window_secs: 300
+false_positives:
+  - Yanlış SSH anahtarıyla art arda bağlanmaya çalışan otomasyon veya yönetici betiği

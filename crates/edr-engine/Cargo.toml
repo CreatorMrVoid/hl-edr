@@ -1,0 +1,18 @@
+[package]
+name = "edr-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+edr-common = { path = "../edr-common" }
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+signal-hook.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

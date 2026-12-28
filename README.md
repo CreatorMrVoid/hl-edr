@@ -62,20 +62,31 @@ docker build -f Dockerfile.build --target export --output type=local,dest=./dist
 
 ---
 
-## Phase 1 Deployment Outline (Debian 12 VDS)
+## Phase 1 & 2 Deployment Outline (Debian 12 VDS)
 
 1. Install `auditd` and copy `deploy/auditd/99-edr-minimal.rules` to `/etc/audit/rules.d/` (apply with `sudo augenrules --load`).
 2. Apply disk guardrails from `deploy/auditd/auditd.conf.example` to `/etc/audit/auditd.conf`.
-3. Create the unprivileged collector user and log directory:
+3. Create dedicated least-privilege system users and directories:
    ```bash
    sudo useradd --system --no-create-home --shell /usr/sbin/nologin edr-collector
+   sudo useradd --system --no-create-home --shell /usr/sbin/nologin edr-engine
+   sudo useradd --system --no-create-home --shell /usr/sbin/nologin edr-notifier
    sudo install -d -o edr-collector -g edr-collector -m 0750 /var/log/edr
+   sudo install -d -o root -g root -m 0755 /etc/edr/rules
    ```
-4. Copy `./dist/edr-collector` to `/usr/local/bin/edr-collector`, install `deploy/systemd/edr.slice`, `deploy/systemd/edr-collector.service`, and `deploy/logrotate/edr-telemetry`.
-5. Enable and validate with the pre-production burst helper:
+4. Copy `./dist/{edr-collector,edr-engine,edr-notifier}` to `/usr/local/bin/`, copy `rules/*.yml` to `/etc/edr/rules/`, and copy `profiles/media-proxy-baseline.example.yml` to `/etc/edr/baseline.yml`.
+5. Configure Push-Only Telegram Bot credentials (never commit to Git):
+   ```bash
+   sudo cp deploy/config/secrets.env.example /etc/edr/secrets.env
+   sudo chown edr-notifier:edr-notifier /etc/edr/secrets.env
+   sudo chmod 0600 /etc/edr/secrets.env
+   # Edit /etc/edr/secrets.env with your BotFather token & private chat_id, then test:
+   sudo -u edr-notifier bash -c 'set -a; source /etc/edr/secrets.env; /usr/local/bin/edr-notifier --test-message'
+   ```
+6. Install `deploy/systemd/{edr.slice,edr-collector.service,edr-engine.service,edr-notifier.service}` and `deploy/logrotate/edr-telemetry`, then enable & verify:
    ```bash
    sudo systemctl daemon-reload
-   sudo systemctl enable --now edr-collector.service
+   sudo systemctl enable --now edr-collector.service edr-engine.service edr-notifier.service
    ./scripts/stress_test_phase1.sh 500
    ```
 
@@ -84,7 +95,7 @@ docker build -f Dockerfile.build --target export --output type=local,dest=./dist
 ## Roadmap
 
 * [x] **Phase 1 — Host Telemetry, Normalization & Sensor Health:** Rust workspace (`edr-common`, `edr-collector`), narrowed `auditd` rules, `journald` SSH adapter, cgroup v2 + `ppid` fallback container enrichment, buffered JSONL writer, rate limiter, self-monitoring health snapshots, hardened `systemd` units, and Debian 12 Docker build/test pipeline.
-* [ ] **Phase 2 — Detection-as-Code Engine & Telegram Notifier:** `edr-engine` (`PrivateNetwork=yes`) with YAML MITRE ATT&CK rules (`EDR-000`–`EDR-004`), benign/malicious fixture replay CI, and push-only sanitized `edr-notifier` Telegram Bot + heartbeat.
+* [x] **Phase 2 — Detection-as-Code Engine & Telegram Notifier:** `edr-engine` (`PrivateNetwork=yes`) with YAML MITRE ATT&CK rules (`EDR-000`–`EDR-004`), sliding-window threshold correlation, baseline exclusions, 100 benign / 20 malicious fixture replay CI (`100% TP`, `0% FP`), `docs/tuning-log.md`, and push-only sanitized `edr-notifier` Telegram Bot + Dead-Man's Switch heartbeat.
 * [ ] **Phase 3 — Selective eBPF Flow & DNS Telemetry:** Connection-level eBPF egress/beaconing detection with kernel-side BPF map exclusion for WebRTC UDP media ports.
 * [ ] **Phase 4 — Incident Triage CLI & Sigma Bridge:** `edr-cli` Markdown incident timeline generator and Sigma rule conversion layer.
 

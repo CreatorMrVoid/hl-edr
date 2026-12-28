@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/edr-common",
     "crates/edr-collector",
+    "crates/edr-engine",
+    "crates/edr-notifier",
 ]
 
 [workspace.package]
@@ -13,10 +15,13 @@ license = "MIT"
 [workspace.dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 libc = "0.2"
+regex = { version = "1.11", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+serde_yaml_ng = "0.10"
 signal-hook = "0.3"
 tempfile = "3.13"
+ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
 uuid = { version = "1.11", features = ["v4", "serde"] }
 
 [profile.release]

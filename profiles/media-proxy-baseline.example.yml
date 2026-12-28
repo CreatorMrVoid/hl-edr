@@ -10,6 +10,13 @@ services:
     expected_executables:
       - /usr/bin/caddy
     expected_shell_allowed: false
-  host_maintenance:
+  host:
+    expected_executables:
+      - /usr/bin/systemd-tmpfiles
+      - /usr/sbin/logrotate
     allowed_cron_users:
       - root
+    allowed_priv_esc_exes:
+      - /usr/bin/sudo
+      - /usr/bin/su
+      - /usr/bin/passwd

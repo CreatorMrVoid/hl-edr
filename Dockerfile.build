@@ -2,7 +2,7 @@
 # with the target Debian 12 VDS without installing Rust on the developer host.
 #
 # Usage:
-#   # Run fmt, clippy, and all tests:
+#   # Run fmt, clippy, unit/integration tests, rule validation, and TP/FP replay:
 #   docker build -f Dockerfile.build --target test .
 #
 #   # Export Debian 12 release binaries to ./dist/:
@@ -20,9 +20,22 @@ RUN cargo build --release --locked 2>/dev/null || cargo build --release
 FROM base AS test
 COPY Cargo.toml Cargo.lock* ./
 COPY crates ./crates
+COPY rules ./rules
+COPY profiles ./profiles
+COPY tests ./tests
 RUN cargo fmt --all -- --check \
     && cargo clippy --workspace --all-targets -- -D warnings \
-    && cargo test --workspace -- --nocapture
+    && cargo test --workspace -- --nocapture \
+    && cargo run --bin edr-engine -- --rules-dir rules --validate-rules \
+    && cargo run --bin edr-engine -- \
+         --rules-dir rules \
+         --baseline profiles/media-proxy-baseline.example.yml \
+         --replay-benign tests/fixtures/benign/normal_ops.jsonl \
+         --replay-malicious tests/fixtures/malicious/attack_scenarios.jsonl \
+         --min-tp 95.0 \
+         --max-fp 2.0
 
 FROM scratch AS export
 COPY --from=builder /workspace/target/release/edr-collector /edr-collector
+COPY --from=builder /workspace/target/release/edr-engine /edr-engine
+COPY --from=builder /workspace/target/release/edr-notifier /edr-notifier

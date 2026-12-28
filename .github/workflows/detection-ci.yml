@@ -1,0 +1,41 @@
+name: Detection-as-Code CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust-and-detection-regression:
+    runs-on: ubuntu-latest
+    container:
+      image: rust:1-bookworm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install rustfmt & clippy
+        run: rustup component add rustfmt clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (-D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run unit & integration tests
+        run: cargo test --workspace -- --nocapture
+
+      - name: Validate YAML detection rules
+        run: cargo run --bin edr-engine -- --rules-dir rules --validate-rules
+
+      - name: Run benign/malicious fixture replay (TP >= 95%, FP <= 2%)
+        run: |
+          cargo run --bin edr-engine -- \
+            --rules-dir rules \
+            --baseline profiles/media-proxy-baseline.example.yml \
+            --replay-benign tests/fixtures/benign/normal_ops.jsonl \
+            --replay-malicious tests/fixtures/malicious/attack_scenarios.jsonl \
+            --min-tp 95.0 \
+            --max-fp 2.0

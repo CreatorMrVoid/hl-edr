@@ -1,0 +1,23 @@
+id: EDR-000
+title: Sensör Sağlığı Bozulması veya Auditd Müdahalesi
+status: active
+severity: critical
+notify: true
+cooldown_secs: 300
+mitre:
+  tactic: Defense Evasion
+  technique: T1562.001
+description: >
+  auditd kurallarının değiştirilmesi/silinmesi (CONFIG_CHANGE), daemon durdurulması
+  (DAEMON_END) veya çekirdek audit kuyruğunda olay kaybı (lost > 0) tespit edildiğinde
+  kritik anti-tampering alarmı üretir.
+logsource:
+  event_type: health_alert
+detection:
+  condition:
+    raw.audit_type_in:
+      - CONFIG_CHANGE
+      - DAEMON_END
+      - SENSOR_HEALTH_LOST
+false_positives:
+  - Planlı bakım sırasında manuel augenrules --load veya auditd yeniden başlatma

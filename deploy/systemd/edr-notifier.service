@@ -1,0 +1,51 @@
+# Target location: /etc/systemd/system/edr-notifier.service
+# Install binary to: /usr/local/bin/edr-notifier
+# Create user: useradd --system --no-create-home --shell /usr/sbin/nologin edr-notifier
+# Install secrets (chmod 600):
+#   sudo install -o edr-notifier -g edr-notifier -m 0600 secrets.env /etc/edr/secrets.env
+[Unit]
+Description=HL-EDR Push-Only Sanitized Telegram Notifier & Heartbeat (Rust)
+After=network-online.target edr-engine.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+Slice=edr.slice
+User=edr-notifier
+Group=edr-notifier
+SupplementaryGroups=edr-engine edr-collector
+
+# Option A: Load from chmod 600 EnvironmentFile
+EnvironmentFile=/etc/edr/secrets.env
+# Option B (alternative): systemd LoadCredential=telegram_bot_token:/etc/edr/cred-token
+
+ExecStart=/usr/local/bin/edr-notifier \
+    --alerts-input /var/log/edr/alerts.jsonl \
+    --health-input /var/log/edr/health.json \
+    --min-severity high \
+    --max-per-minute 10 \
+    --heartbeat-interval-secs 21600
+
+Restart=on-failure
+RestartSec=10s
+Nice=10
+OOMPolicy=kill
+
+# Outbound HTTPS only, zero capabilities, read-only filesystem
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ReadOnlyPaths=/var/log/edr
+
+[Install]
+WantedBy=multi-user.target
