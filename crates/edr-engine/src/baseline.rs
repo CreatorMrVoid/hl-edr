@@ -56,6 +56,23 @@ impl BaselineMatcher {
                 }
                 false
             }
+            EventType::NetworkConnect => {
+                if let Some(port) = event.target.dst_port {
+                    if svc.allowed_egress_ports.contains(&port) {
+                        return true;
+                    }
+                }
+                if let Some(ref domain) = event.target.dns_domain {
+                    if svc
+                        .allowed_egress_domains
+                        .iter()
+                        .any(|d| domain == d || domain.ends_with(&format!(".{d}")))
+                    {
+                        return true;
+                    }
+                }
+                false
+            }
             _ => false,
         }
     }

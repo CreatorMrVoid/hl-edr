@@ -1,0 +1,16 @@
+[package]
+name = "edr-netflow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+edr-collector = { path = "../edr-collector" }
+edr-common = { path = "../edr-common" }
+serde.workspace = true
+serde_json.workspace = true
+signal-hook.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

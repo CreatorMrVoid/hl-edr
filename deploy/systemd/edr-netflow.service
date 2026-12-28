@@ -1,0 +1,43 @@
+# Target location: /etc/systemd/system/edr-netflow.service
+# Install binary to: /usr/local/bin/edr-netflow
+# Create user: useradd --system --no-create-home --shell /usr/sbin/nologin edr-netflow
+[Unit]
+Description=HL-EDR Selective Network & DNS Flow Collector (Rust, Phase 3)
+After=network-online.target edr-collector.service
+Wants=edr-collector.service
+
+[Service]
+Type=simple
+Slice=edr.slice
+User=edr-netflow
+Group=edr-netflow
+SupplementaryGroups=edr-collector
+
+ExecStart=/usr/local/bin/edr-netflow \
+    --output /var/log/edr/events.jsonl \
+    --poll-interval-ms 1000 \
+    --max-events-per-sec 300
+
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+Nice=10
+OOMPolicy=kill
+
+# Minimal read-only capabilities for /proc/<pid>/fd socket-to-PID mapping
+AmbientCapabilities=CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ReadWritePaths=/var/log/edr
+
+[Install]
+WantedBy=multi-user.target

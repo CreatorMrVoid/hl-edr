@@ -41,3 +41,6 @@
 # 5. Self-protection: watch auditd configuration & rules (EDR-000)
 -w /etc/audit/ -p wa -k edr_audit_cfg
 -w /etc/audisp/ -p wa -k edr_audit_cfg
+
+# 6. Fileless / in-memory execution & process injection indicators (Phase 3 / EDR-006)
+-a always,exit -F arch=b64 -S memfd_create,ptrace -k edr_fileless

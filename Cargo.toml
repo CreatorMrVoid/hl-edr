@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/edr-common",
     "crates/edr-collector",
+    "crates/edr-netflow",
     "crates/edr-engine",
     "crates/edr-notifier",
 ]

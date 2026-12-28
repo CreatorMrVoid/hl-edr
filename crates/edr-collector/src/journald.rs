@@ -70,6 +70,7 @@ pub fn parse_journald_json_line(host: &str, line: &str) -> Option<Event> {
             dst_ip: None,
             dst_port,
             user,
+            ..Default::default()
         },
         json!({
             "auth_outcome": outcome,

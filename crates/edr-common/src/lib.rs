@@ -11,7 +11,7 @@ pub use event::{
 };
 pub use health::{AuditStatus, SensorHealthReport};
 pub use rule::{
-    BaselineProfile, ConditionSpec, DetectionRule, DetectionSpec, ExcludeSpec, LogSource,
-    RuleStatus, ThresholdSpec,
+    BaselineProfile, BeaconSpec, ConditionSpec, DetectionRule, DetectionSpec, ExcludeSpec,
+    LogSource, RuleStatus, ThresholdSpec,
 };
 pub use sanitize::{format_telegram_alert, format_telegram_heartbeat, redact_sensitive};

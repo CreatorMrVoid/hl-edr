@@ -270,6 +270,7 @@ fn classify_audit_event(key: Option<&str>, syscall: Option<&str>) -> Option<Even
     if let Some(k) = key {
         match k {
             "edr_audit_cfg" => return Some(EventType::HealthAlert),
+            "edr_fileless" => return Some(EventType::FilelessExec),
             "edr_persist" | "edr_auth_files" | "edr_sudoers" => return Some(EventType::FileModify),
             "edr_privesc" => return Some(EventType::PrivEsc),
             "edr_exec" => return Some(EventType::ProcessExec),
@@ -278,6 +279,8 @@ fn classify_audit_event(key: Option<&str>, syscall: Option<&str>) -> Option<Even
     }
 
     match syscall? {
+        // x86_64: 319=memfd_create, 101=ptrace | aarch64: 279=memfd_create, 117=ptrace
+        "319" | "101" | "279" | "memfd_create" | "ptrace" => Some(EventType::FilelessExec),
         // x86_64: 59=execve, 322=execveat | aarch64: 221=execve, 281=execveat
         "59" | "322" | "221" | "281" | "execve" | "execveat" => Some(EventType::ProcessExec),
         // x86_64: 105=setuid, 106=setgid, 117=setresuid, 119=setresgid, 113=setreuid, 114=setregid

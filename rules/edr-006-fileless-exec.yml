@@ -1,0 +1,31 @@
+id: EDR-006
+title: Bellek İçi (Fileless) Çalıştırma veya Süreç Enjeksiyonu Sinyali
+status: active
+severity: high
+notify: true
+cooldown_secs: 300
+mitre:
+  tactic: Defense Evasion
+  technique: T1620
+description: >
+  Diskte dosya bırakmadan bellek üzerinden çalıştırma (memfd_create) veya başka bir
+  sürece müdahale (ptrace) sistem çağrılarını tespit eder.
+logsource:
+  event_type: fileless_exec
+  source: auditd
+detection:
+  condition:
+    raw.syscall_in:
+      - "319"
+      - "101"
+      - "279"
+      - memfd_create
+      - ptrace
+  exclude:
+    baseline_match: true
+    process.exe_in:
+      - /usr/bin/strace
+      - /usr/bin/gdb
+      - /usr/bin/systemd
+false_positives:
+  - Planlı hata ayıklama sırasında strace/gdb kullanımı

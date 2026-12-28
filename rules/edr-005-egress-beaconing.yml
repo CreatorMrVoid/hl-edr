@@ -1,0 +1,30 @@
+id: EDR-005
+title: Şüpheli Periyodik Dış Bağlantı (Egress / Beaconing Anomalisi)
+status: active
+severity: high
+notify: true
+cooldown_secs: 600
+mitre:
+  tactic: Command and Control
+  technique: T1071
+description: >
+  Normal servis profili dışında belirli bir hedef IP:Port ikilisine düşük sapmalı
+  (düzenli aralıklı, CV <= 0.25) periyodik dış TCP bağlantıları kuran süreçleri tespit eder.
+  WebRTC UDP medya trafiği en başta filtrelenir.
+logsource:
+  event_type: network_connect
+detection:
+  condition:
+    target.protocol_in:
+      - tcp
+  exclude:
+    baseline_match: true
+    target.dst_port_in:
+      - 53
+  beacon:
+    min_connections: 5
+    window_secs: 600
+    min_interval_secs: 5.0
+    max_jitter_cv: 0.25
+false_positives:
+  - Baseline profiline eklenmemiş harici sağlık kontrolü (healthcheck) veya webhook yoklamaları

@@ -96,7 +96,7 @@ docker build -f Dockerfile.build --target export --output type=local,dest=./dist
 
 * [x] **Phase 1 — Host Telemetry, Normalization & Sensor Health:** Rust workspace (`edr-common`, `edr-collector`), narrowed `auditd` rules, `journald` SSH adapter, cgroup v2 + `ppid` fallback container enrichment, buffered JSONL writer, rate limiter, self-monitoring health snapshots, hardened `systemd` units, and Debian 12 Docker build/test pipeline.
 * [x] **Phase 2 — Detection-as-Code Engine & Telegram Notifier:** `edr-engine` (`PrivateNetwork=yes`) with YAML MITRE ATT&CK rules (`EDR-000`–`EDR-004`), sliding-window threshold correlation, baseline exclusions, 100 benign / 20 malicious fixture replay CI (`100% TP`, `0% FP`), `docs/tuning-log.md`, and push-only sanitized `edr-notifier` Telegram Bot + Dead-Man's Switch heartbeat.
-* [ ] **Phase 3 — Selective eBPF Flow & DNS Telemetry:** Connection-level eBPF egress/beaconing detection with kernel-side BPF map exclusion for WebRTC UDP media ports.
+* [x] **Phase 3 — Selective eBPF Flow & DNS Telemetry:** `edr-netflow` dual-backend collector (CO-RE eBPF `deploy/ebpf/edr_netflow.bpf.c` + `/proc/net` fallback), kernel/userspace WebRTC UDP media exclusion (`50000-60000`, `3478`, `5349`, `7881`, `7882`), TTL-bounded DNS correlation cache, statistical periodicity (CV) egress beaconing rule (`EDR-005` / `T1071`), and fileless `memfd_create`/`ptrace` detection (`EDR-006` / `T1620`).
 * [ ] **Phase 4 — Incident Triage CLI & Sigma Bridge:** `edr-cli` Markdown incident timeline generator and Sigma rule conversion layer.
 
 ---

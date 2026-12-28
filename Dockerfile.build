@@ -37,5 +37,6 @@ RUN cargo fmt --all -- --check \
 
 FROM scratch AS export
 COPY --from=builder /workspace/target/release/edr-collector /edr-collector
+COPY --from=builder /workspace/target/release/edr-netflow /edr-netflow
 COPY --from=builder /workspace/target/release/edr-engine /edr-engine
 COPY --from=builder /workspace/target/release/edr-notifier /edr-notifier

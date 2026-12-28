@@ -38,10 +38,16 @@ pub struct ConditionSpec {
     pub target_path_in: Vec<String>,
     #[serde(rename = "target.path_prefix_in", default)]
     pub target_path_prefix_in: Vec<String>,
+    #[serde(rename = "target.protocol_in", default)]
+    pub target_protocol_in: Vec<String>,
+    #[serde(rename = "target.dst_port_in", default)]
+    pub target_dst_port_in: Vec<u16>,
     #[serde(rename = "raw.auth_outcome_in", default)]
     pub raw_auth_outcome_in: Vec<String>,
     #[serde(rename = "raw.audit_type_in", default)]
     pub raw_audit_type_in: Vec<String>,
+    #[serde(rename = "raw.syscall_in", default)]
+    pub raw_syscall_in: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -52,6 +58,20 @@ pub struct ExcludeSpec {
     pub process_exe_in: Vec<String>,
     #[serde(rename = "container.service_tag_in", default)]
     pub container_service_tag_in: Vec<String>,
+    #[serde(rename = "target.dst_port_in", default)]
+    pub target_dst_port_in: Vec<u16>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BeaconSpec {
+    /// Minimum outbound connection samples required before computing periodicity.
+    pub min_connections: usize,
+    /// Sliding observation window in seconds.
+    pub window_secs: u64,
+    /// Minimum average interval between connections in seconds (ignores sub-second bursts).
+    pub min_interval_secs: f64,
+    /// Maximum allowed Coefficient of Variation (stddev / mean) to classify as periodic beacon.
+    pub max_jitter_cv: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,16 +84,18 @@ pub struct ThresholdSpec {
     pub window_secs: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DetectionSpec {
     pub condition: ConditionSpec,
     #[serde(default)]
     pub exclude: Option<ExcludeSpec>,
     #[serde(default)]
     pub threshold: Option<ThresholdSpec>,
+    #[serde(default)]
+    pub beacon: Option<BeaconSpec>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DetectionRule {
     pub id: String,
     pub title: String,
@@ -109,6 +131,10 @@ pub struct ServiceBaseline {
     pub allowed_cron_users: Vec<String>,
     #[serde(default)]
     pub allowed_priv_esc_exes: Vec<String>,
+    #[serde(default)]
+    pub allowed_egress_ports: Vec<u16>,
+    #[serde(default)]
+    pub allowed_egress_domains: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]

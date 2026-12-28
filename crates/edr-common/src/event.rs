@@ -24,6 +24,7 @@ pub enum EventType {
     FileModify,
     AuthEvent,
     NetworkConnect,
+    FilelessExec,
     HealthAlert,
 }
 
@@ -74,6 +75,10 @@ pub struct TargetInfo {
     pub src_ip: Option<String>,
     pub dst_ip: Option<String>,
     pub dst_port: Option<u16>,
+    #[serde(default)]
+    pub protocol: Option<String>,
+    #[serde(default)]
+    pub dns_domain: Option<String>,
     pub user: Option<String>,
 }
 
@@ -158,6 +163,8 @@ fn sanitize_target(mut target: TargetInfo) -> TargetInfo {
     target.path = sanitize_opt(target.path, 1024);
     target.src_ip = sanitize_opt(target.src_ip, 64);
     target.dst_ip = sanitize_opt(target.dst_ip, 64);
+    target.protocol = sanitize_opt(target.protocol, 16);
+    target.dns_domain = sanitize_opt(target.dns_domain, 255);
     target.user = sanitize_opt(target.user, 128);
     target
 }

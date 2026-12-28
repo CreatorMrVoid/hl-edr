@@ -120,5 +120,19 @@ fn validate_rule(rule: &DetectionRule, path: &Path) -> Result<(), String> {
             ));
         }
     }
+    if let Some(ref b) = rule.detection.beacon {
+        if b.min_connections < 3 || b.window_secs == 0 {
+            return Err(format!(
+                "invalid beacon spec (min_connections >= 3, window_secs > 0) in {}",
+                rule.id
+            ));
+        }
+        if b.min_interval_secs <= 0.0 || b.max_jitter_cv <= 0.0 || b.max_jitter_cv > 1.0 {
+            return Err(format!(
+                "invalid beacon parameters (min_interval_secs > 0, 0 < max_jitter_cv <= 1) in {}",
+                rule.id
+            ));
+        }
+    }
     Ok(())
 }
