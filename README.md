@@ -15,23 +15,45 @@ This project intentionally separates **build/test containerization** from **prod
   * On the target VDS, `auditd` and the compiled Rust binaries run directly under `systemd` (`edr.slice`), **not** inside Docker containers.
   * **Why native on host?** Running a host-level EDR collector inside Docker requires `pid: host`, host `/proc` mounts, and elevated capabilities—weakening container isolation while making the security sensor dependent on the Docker daemon itself. Native `systemd` execution eliminates Docker overhead, keeps total binary size under **7 MB** (all 5 stripped binaries combined), and ensures telemetry remains independent of container runtime failures.
 
-```text
-[Linux Kernel / auditd (-f 1, -b 8192)]  +  [journald (SSH/auth)]  +  [eBPF CO-RE / procfs Flow (UDP media filtered)]
-                                                    │
-                                                    ▼
-     [edr-collector (518 KB)]  +  [edr-netflow (438 KB)]  ──►  /var/log/edr/events.jsonl (Buffered + zstd logrotate)
-                                                                          │
-                                                                          ▼
-                       [edr-engine (1.6 MB | Unprivileged | PrivateNetwork=yes)]
-                         • YAML MITRE ATT&CK rules (EDR-000 .. EDR-006), linear-time regex
-                         • Sliding-window thresholds + statistical CV beaconing detector
-                                                                          │
-                                                                          ▼
-                                                     /var/log/edr/alerts.jsonl
-                                                       ├──► [edr-notifier (2.6 MB | Push-Only Telegram Bot)]
-                                                       │      • Sanitized summaries + Dead-Man's Switch heartbeat
-                                                       └──► [edr-cli (1.7 MB | Local / WireGuard)]
-                                                              • Incident correlation, Markdown timelines & Sigma export
+```mermaid
+flowchart TD
+    subgraph Sources["Host & Kernel Telemetry Sources"]
+        A["Linux Kernel / auditd (-f 1, -b 8192)"]
+        B["systemd-journald (SSH / Auth)"]
+        C["eBPF CO-RE / procfs Flow (WebRTC UDP Filtered)"]
+    end
+
+    subgraph Collectors["Collectors (Unprivileged, edr.slice)"]
+        D["edr-collector (518 KB, PrivateNetwork=yes)"]
+        E["edr-netflow (438 KB, DNS + Flow)"]
+    end
+
+    F["/var/log/edr/events.jsonl (Buffered + zstd logrotate)"]
+    H["/var/log/edr/health.json (Self-Monitoring)"]
+
+    subgraph Detection["Detection Engine (Zero Caps, PrivateNetwork=yes)"]
+        G["edr-engine (1.6 MB) — YAML Rules EDR-000..006 + CV Beaconing"]
+    end
+
+    I["/var/log/edr/alerts.jsonl"]
+
+    subgraph Triage["Out-of-Band Alerting & Local Triage"]
+        J["edr-notifier (2.6 MB) — Push-Only Telegram Bot + Heartbeat"]
+        K["edr-cli (1.7 MB) — Incident Correlation, Timelines & Sigma Export"]
+    end
+
+    A --> D
+    B --> D
+    C --> E
+    D --> F
+    D --> H
+    E --> F
+    F --> G
+    G --> I
+    I --> J
+    H --> J
+    I --> K
+    F --> K
 ```
 
 ---
