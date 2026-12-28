@@ -1,0 +1,28 @@
+title: '[EDR-001] Container İçinde Beklenmeyen İnteraktif Kabuk'
+id: d28633c2-ea81-5ae2-995f-04da36bdfad7
+status: stable
+description: LiveKit, Caddy veya diğer container'lar içinde beklenmeyen interaktif shell (/bin/sh, /bin/bash, /bin/dash, /bin/ash) başlatılmasını tespit eder.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.execution
+- attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+  service: auditd
+detection:
+  condition: selection
+  selection:
+    container.in_container: true
+    Image:
+    - /bin/sh
+    - /bin/bash
+    - /bin/dash
+    - /bin/ash
+    - /usr/bin/sh
+    - /usr/bin/bash
+falsepositives:
+- Planlı bakım sırasında yönetici tarafından manuel docker exec kullanımı
+- Container sağlık kontrolü (HEALTHCHECK) komutlarının kabuk çağırması
+level: high

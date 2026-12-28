@@ -1,0 +1,22 @@
+title: '[EDR-000] Sensör Sağlığı Bozulması veya Auditd Müdahalesi'
+id: a18a318c-822e-5783-afed-cedb775f896e
+status: stable
+description: auditd kurallarının değiştirilmesi/silinmesi (CONFIG_CHANGE), daemon durdurulması (DAEMON_END) veya çekirdek audit kuyruğunda olay kaybı (lost > 0) tespit edildiğinde kritik anti-tampering alarmı üretir.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: linux
+  service: auditd
+detection:
+  condition: selection
+  selection:
+    type:
+    - CONFIG_CHANGE
+    - DAEMON_END
+    - SENSOR_HEALTH_LOST
+falsepositives:
+- Planlı bakım sırasında manuel augenrules --load veya auditd yeniden başlatma
+level: critical

@@ -39,3 +39,6 @@ jobs:
             --replay-malicious tests/fixtures/malicious/attack_scenarios.jsonl \
             --min-tp 95.0 \
             --max-fp 2.0
+
+      - name: Verify Sigma export compatibility
+        run: cargo run --bin edr-cli -- export-sigma --rules-dir rules --output-dir /tmp/sigma-ci

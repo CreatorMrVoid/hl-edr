@@ -6,6 +6,7 @@ members = [
     "crates/edr-netflow",
     "crates/edr-engine",
     "crates/edr-notifier",
+    "crates/edr-cli",
 ]
 
 [workspace.package]
@@ -23,7 +24,7 @@ serde_yaml_ng = "0.10"
 signal-hook = "0.3"
 tempfile = "3.13"
 ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
-uuid = { version = "1.11", features = ["v4", "serde"] }
+uuid = { version = "1.11", features = ["v4", "v5", "serde"] }
 
 [profile.release]
 opt-level = "z"

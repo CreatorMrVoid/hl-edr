@@ -1,0 +1,23 @@
+title: '[EDR-005] Şüpheli Periyodik Dış Bağlantı (Egress / Beaconing Anomalisi)'
+id: 7ff72616-e025-5151-9bc0-dcb948bfa361
+status: stable
+description: Normal servis profili dışında belirli bir hedef IP:Port ikilisine düşük sapmalı (düzenli aralıklı, CV <= 0.25) periyodik dış TCP bağlantıları kuran süreçleri tespit eder. WebRTC UDP medya trafiği en başta filtrelenir.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: linux
+  category: network_connection
+detection:
+  condition: selection and not filter_exclusions | beacon_periodicity(min=5, window=600s, max_cv=0.25)
+  filter_exclusions:
+    DestinationPort:
+    - 53
+  selection:
+    Protocol:
+    - tcp
+falsepositives:
+- Baseline profiline eklenmemiş harici sağlık kontrolü (healthcheck) veya webhook yoklamaları
+level: high

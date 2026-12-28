@@ -1,0 +1,31 @@
+title: '[EDR-004] Kritik Persistence veya Yetki Dosyası Değişikliği'
+id: e3513838-458c-5a54-9f28-5b79e03bebf2
+status: stable
+description: /etc/ld.so.preload, systemd unit dizinleri, cron yapılandırmaları, authorized_keys ve sudoers dosyalarındaki yazma/değişiklik olaylarını tespit eder.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.persistence
+- attack.t1543.002
+logsource:
+  product: linux
+  category: file_event
+  service: auditd
+detection:
+  condition: selection
+  selection:
+    TargetFilename:
+    - /etc/ld.so.preload
+    - /etc/crontab
+    - /root/.ssh/authorized_keys
+    - /etc/ssh/sshd_config
+    - /etc/sudoers
+    TargetFilename|startswith:
+    - /etc/systemd/system/
+    - /lib/systemd/system/
+    - /etc/cron.d/
+    - /var/spool/cron/
+    - /etc/sudoers.d/
+falsepositives:
+- Planlı paket güncellemeleri (apt/dpkg) veya yapılandırma yönetimi dağıtımları
+level: high

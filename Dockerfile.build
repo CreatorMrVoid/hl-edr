@@ -2,7 +2,7 @@
 # with the target Debian 12 VDS without installing Rust on the developer host.
 #
 # Usage:
-#   # Run fmt, clippy, unit/integration tests, rule validation, and TP/FP replay:
+#   # Run fmt, clippy, unit/integration tests, rule validation, TP/FP replay, and Sigma export:
 #   docker build -f Dockerfile.build --target test .
 #
 #   # Export Debian 12 release binaries to ./dist/:
@@ -33,10 +33,12 @@ RUN cargo fmt --all -- --check \
          --replay-benign tests/fixtures/benign/normal_ops.jsonl \
          --replay-malicious tests/fixtures/malicious/attack_scenarios.jsonl \
          --min-tp 95.0 \
-         --max-fp 2.0
+         --max-fp 2.0 \
+    && cargo run --bin edr-cli -- export-sigma --rules-dir rules --output-dir /tmp/sigma-check
 
 FROM scratch AS export
 COPY --from=builder /workspace/target/release/edr-collector /edr-collector
 COPY --from=builder /workspace/target/release/edr-netflow /edr-netflow
 COPY --from=builder /workspace/target/release/edr-engine /edr-engine
 COPY --from=builder /workspace/target/release/edr-notifier /edr-notifier
+COPY --from=builder /workspace/target/release/edr-cli /edr-cli

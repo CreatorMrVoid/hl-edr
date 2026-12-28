@@ -1,0 +1,22 @@
+title: '[EDR-003] SSH Brute-Force Girişimi Anomalisi'
+id: 907028d2-35c7-59dd-a691-56b51f556056
+status: stable
+description: journald SSH/sshd loglarında aynı kaynak IP'den 5 dakika içinde 5 veya daha fazla başarısız kimlik doğrulama / geçersiz kullanıcı denemesi tespit eder.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.credential_access
+- attack.t1110
+logsource:
+  product: linux
+  service: sshd
+detection:
+  condition: 'selection | count() by target.src_ip >= 5 (timeframe: 300s)'
+  selection:
+    auth.outcome:
+    - auth_failed
+    - invalid_user
+    - auth_max_attempts
+falsepositives:
+- Yanlış SSH anahtarıyla art arda bağlanmaya çalışan otomasyon veya yönetici betiği
+level: high

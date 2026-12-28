@@ -1,0 +1,30 @@
+title: '[EDR-006] Bellek İçi (Fileless) Çalıştırma veya Süreç Enjeksiyonu Sinyali'
+id: 93ad345b-a053-5078-94e8-076466a87140
+status: stable
+description: Diskte dosya bırakmadan bellek üzerinden çalıştırma (memfd_create) veya başka bir sürece müdahale (ptrace) sistem çağrılarını tespit eder.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.defense_evasion
+- attack.t1620
+logsource:
+  product: linux
+  category: process_creation
+  service: auditd
+detection:
+  condition: selection and not filter_exclusions
+  filter_exclusions:
+    Image:
+    - /usr/bin/strace
+    - /usr/bin/gdb
+    - /usr/bin/systemd
+  selection:
+    syscall:
+    - '319'
+    - '101'
+    - '279'
+    - memfd_create
+    - ptrace
+falsepositives:
+- Planlı hata ayıklama sırasında strace/gdb kullanımı
+level: high

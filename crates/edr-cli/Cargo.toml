@@ -1,0 +1,16 @@
+[package]
+name = "edr-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+edr-common = { path = "../edr-common" }
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,26 @@
+title: '[EDR-002] Beklenmeyen Privilege Escalation (UID -> EUID=0)'
+id: a4bac416-79f7-54c2-a162-65b30b2e371a
+status: stable
+description: Root olmayan bir sürecin (uid != 0) setuid/setresuid benzeri çağrılarla etkin root yetkisine (euid = 0) yükselmesini tespit eder; bilinen temel sistem araçları hariç tutulur.
+author: HL-EDR Detection-as-Code
+date: 2026-12-28
+tags:
+- attack.privilege_escalation
+- attack.t1548
+logsource:
+  product: linux
+  category: process_creation
+  service: auditd
+detection:
+  condition: selection and not filter_exclusions
+  filter_exclusions:
+    Image:
+    - /usr/bin/sudo
+    - /usr/bin/su
+    - /usr/bin/passwd
+    - /usr/lib/dbus-1.0/dbus-daemon-launch-helper
+  selection:
+    euid: 0
+falsepositives:
+- Yetkili yöneticilerin meşru SUID yardımcı programlarını kullanması
+level: high
