@@ -31,3 +31,28 @@ Kural bazlı False Positive (FP) azaltma kayıtları ve Detection-as-Code regres
 * **Sonuç (İyileştirme Sonrası):**
   * Benign Fixture FP oranı: **%6.0 → %0.0**
   * Yetkisiz SUID / özel binary ile yetki yükseltme senaryolarında TP oranı: **%100.0**
+
+---
+
+## Tuning Kaydı #3 — `EDR-006` (Debian 12 `systemd --user` SSH Login False Positive)
+
+* **Tarih:** 2026-12-30
+* **Etkilenen Kural:** `rules/edr-006-fileless-exec.yml` (`T1620`)
+* **Canlı Ortam Gözlemi:**
+  * Debian 12 VDS üzerinde her meşru SSH oturum açılışında `pam_systemd`, `/usr/lib/systemd/systemd` (`systemd --user`) sürecini başlatıyor ve dahili olarak `memfd_create` çağırıyor.
+  * Kuralda yalnızca `/usr/bin/systemd` hariç tutulduğu için her SSH girişinde yanlış `HIGH` alarm üretildi.
+* **Uygulanan İyileştirme:**
+  * `exclude.process.exe_in` listesine `/usr/lib/systemd/systemd` ve `/lib/systemd/systemd` eklendi; benign fixture setine bu senaryo eklendi.
+* **Sonuç:** SSH oturumu kaynaklı FP **%100 → %0.0**.
+
+---
+
+## Tuning Kaydı #4 — `EDR-001` (Alpine Linux Container `/bin/busybox` Symlink Boşluğu)
+
+* **Tarih:** 2026-12-30
+* **Etkilenen Kural:** `rules/edr-001-container-shell.yml` (`T1059.004`)
+* **Canlı Ortam Gözlemi:**
+  * Alpine tabanlı container'larda `/bin/sh` ve `/bin/ash`, `/bin/busybox` dosyasına sembolik bağdır; Linux `auditd` `SYSCALL` kaydında çözümlenmiş `exe="/bin/busybox"` yazar.
+* **Uygulanan İyileştirme:**
+  * `process.exe_in` listesine `/bin/busybox` ve `/usr/bin/busybox` eklendi; malicious fixture setine Alpine busybox senaryosu eklendi.
+* **Sonuç:** Alpine tabanlı medya/proxy container'larında shell tespiti sağlandı.

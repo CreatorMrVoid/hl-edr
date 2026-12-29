@@ -1,0 +1,10 @@
+# Target location: /etc/systemd/system/edr-audit-status.service
+# Periodically snapshots `auditctl -s` to /var/log/edr/audit_status.txt so
+# edr-collector keeps PrivateNetwork=yes and never needs CAP_AUDIT_CONTROL.
+[Unit]
+Description=HL-EDR Read-Only Audit Status Snapshot
+
+[Service]
+Type=oneshot
+Slice=edr.slice
+ExecStart=/bin/sh -c '/usr/sbin/auditctl -s > /var/log/edr/audit_status.txt.tmp && chmod 0640 /var/log/edr/audit_status.txt.tmp && chgrp edr-collector /var/log/edr/audit_status.txt.tmp && mv /var/log/edr/audit_status.txt.tmp /var/log/edr/audit_status.txt'

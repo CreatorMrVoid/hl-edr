@@ -20,6 +20,7 @@ struct Config {
     audit_log: PathBuf,
     output: PathBuf,
     health_output: PathBuf,
+    audit_status_file: Option<PathBuf>,
     journal_input: Option<PathBuf>,
     enable_journald: bool,
     host_tag: String,
@@ -38,6 +39,7 @@ impl Default for Config {
             audit_log: PathBuf::from("/var/log/audit/audit.log"),
             output: PathBuf::from("/var/log/edr/events.jsonl"),
             health_output: PathBuf::from("/var/log/edr/health.json"),
+            audit_status_file: None,
             journal_input: None,
             enable_journald: false,
             host_tag: default_host_tag(),
@@ -69,6 +71,9 @@ fn parse_args() -> Result<Config, String> {
             "--audit-log" => cfg.audit_log = PathBuf::from(next_val(&mut args, &arg)?),
             "--output" => cfg.output = PathBuf::from(next_val(&mut args, &arg)?),
             "--health-output" => cfg.health_output = PathBuf::from(next_val(&mut args, &arg)?),
+            "--audit-status-file" => {
+                cfg.audit_status_file = Some(PathBuf::from(next_val(&mut args, &arg)?));
+            }
             "--journal-input" => {
                 cfg.journal_input = Some(PathBuf::from(next_val(&mut args, &arg)?));
             }
@@ -119,6 +124,7 @@ fn print_help() {
            --audit-log <PATH>            Path to auditd log (default: /var/log/audit/audit.log)\n\
            --output <PATH>               Output JSONL path (default: /var/log/edr/events.jsonl)\n\
            --health-output <PATH>        Health JSON snapshot path (default: /var/log/edr/health.json)\n\
+           --audit-status-file <PATH>    Read auditctl -s snapshot file (keeps PrivateNetwork=yes)\n\
            --enable-journald             Stream live SSH/auth events from journalctl\n\
            --journal-input <PATH>        Read offline journalctl -o json file (for tests/replay)\n\
            --host-tag <NAME>             Host identifier tag\n\
@@ -155,10 +161,11 @@ fn main() {
         }
     };
 
-    let mut health_monitor = HealthMonitor::new(&cfg.host_tag);
+    let mut health_monitor =
+        HealthMonitor::new(&cfg.host_tag).with_audit_status_file(cfg.audit_status_file.clone());
 
     if cfg.health_check_only {
-        let (report, _) = health_monitor.sample(&cfg.output, None, 0, 0, 0, 0);
+        let (report, _) = health_monitor.sample(&cfg.output, None, 0, 0, 0, 0, 0);
         println!(
             "{}",
             serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string())
@@ -289,6 +296,7 @@ fn main() {
                 rate_limiter.dropped_total,
                 enricher.lookups,
                 enricher.enoent_count,
+                enricher.unresolved_count,
             );
             if let Some(alert) = alert_opt {
                 let _ = writer.write_event(&alert);
@@ -307,6 +315,7 @@ fn main() {
                 rate_limiter.dropped_total,
                 enricher.lookups,
                 enricher.enoent_count,
+                enricher.unresolved_count,
             );
             if let Some(alert) = alert_opt {
                 let _ = writer.write_event(&alert);
@@ -325,7 +334,7 @@ fn main() {
         }
 
         if !processed_any {
-            thread::sleep(Duration::from_millis(50));
+            thread::sleep(Duration::from_millis(15));
         }
     }
 }

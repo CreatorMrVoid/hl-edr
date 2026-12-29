@@ -11,9 +11,9 @@
     compresscmd /usr/bin/zstd
     uncompresscmd /usr/bin/unzstd
     compressext .zst
-    create 0640 edr-collector edr-collector
+    create 0660 edr-collector edr-collector
     sharedscripts
     postrotate
-        systemctl kill -s HUP edr-collector.service 2>/dev/null || true
+        systemctl kill -s HUP edr-collector.service edr-netflow.service edr-engine.service 2>/dev/null || true
     endscript
 }

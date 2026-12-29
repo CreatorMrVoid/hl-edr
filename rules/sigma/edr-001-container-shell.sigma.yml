@@ -20,8 +20,10 @@ detection:
     - /bin/bash
     - /bin/dash
     - /bin/ash
+    - /bin/busybox
     - /usr/bin/sh
     - /usr/bin/bash
+    - /usr/bin/busybox
 falsepositives:
 - Planlı bakım sırasında yönetici tarafından manuel docker exec kullanımı
 - Container sağlık kontrolü (HEALTHCHECK) komutlarının kabuk çağırması

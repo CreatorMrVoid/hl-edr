@@ -10,6 +10,7 @@ pub struct ContainerEnricher {
     proc_root: PathBuf,
     pub lookups: u64,
     pub enoent_count: u64,
+    pub unresolved_count: u64,
 }
 
 impl Default for ContainerEnricher {
@@ -24,6 +25,7 @@ impl ContainerEnricher {
             proc_root,
             lookups: 0,
             enoent_count: 0,
+            unresolved_count: 0,
         }
     }
 
@@ -69,8 +71,11 @@ impl ContainerEnricher {
                         );
                     }
                 }
+                self.unresolved_count += 1;
             }
-            Err(_) => {}
+            Err(_) => {
+                self.unresolved_count += 1;
+            }
         }
 
         ContainerInfo::host_default()

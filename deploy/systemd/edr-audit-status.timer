@@ -1,0 +1,11 @@
+# Target location: /etc/systemd/system/edr-audit-status.timer
+[Unit]
+Description=Run HL-EDR Audit Status Snapshot Every Minute
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -27,5 +27,7 @@ detection:
       - /usr/bin/strace
       - /usr/bin/gdb
       - /usr/bin/systemd
+      - /usr/lib/systemd/systemd
+      - /lib/systemd/systemd
 false_positives:
   - Planlı hata ayıklama sırasında strace/gdb kullanımı

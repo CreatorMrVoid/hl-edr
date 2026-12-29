@@ -5,7 +5,7 @@ use edr_common::{Event, EventSource, EventType, ProcessInfo, TargetInfo};
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
 
 /// Parsed outbound socket row from `/proc/net/tcp` or `/proc/net/udp`.
@@ -51,6 +51,9 @@ impl ProcNetScanner {
         let mut sockets = Vec::new();
         if let Ok(tcp) = fs::read_to_string(self.proc_root.join("net/tcp")) {
             sockets.extend(parse_proc_net_ipv4(&tcp, "tcp"));
+        }
+        if let Ok(tcp6) = fs::read_to_string(self.proc_root.join("net/tcp6")) {
+            sockets.extend(parse_proc_net_ipv6(&tcp6, "tcp"));
         }
         if let Ok(udp) = fs::read_to_string(self.proc_root.join("net/udp")) {
             sockets.extend(parse_proc_net_ipv4(&udp, "udp"));
@@ -162,6 +165,65 @@ pub fn parse_proc_net_ipv4(content: &str, protocol: &'static str) -> Vec<ProcNet
     out
 }
 
+/// Parses Linux `/proc/net/tcp6` IPv6 rows (including IPv4-mapped `::ffff:x.x.x.x`).
+pub fn parse_proc_net_ipv6(content: &str, protocol: &'static str) -> Vec<ProcNetSocket> {
+    let mut out = Vec::new();
+    for line in content.lines().skip(1) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() < 10 {
+            continue;
+        }
+        let state = cols[3];
+        if protocol == "tcp" && state != "01" && state != "02" {
+            continue;
+        }
+        let Some((src_ip, _src_port)) = parse_hex_ipv6_port(cols[1]) else {
+            continue;
+        };
+        let Some((dst_ip, dst_port)) = parse_hex_ipv6_port(cols[2]) else {
+            continue;
+        };
+        if dst_port == 0 || dst_ip == "::" || dst_ip == "0.0.0.0" {
+            continue;
+        }
+        let Ok(inode) = cols[9].parse::<u64>() else {
+            continue;
+        };
+        if inode == 0 {
+            continue;
+        }
+        out.push(ProcNetSocket {
+            protocol,
+            src_ip,
+            dst_ip,
+            dst_port,
+            inode,
+        });
+    }
+    out
+}
+
+fn parse_hex_ipv6_port(token: &str) -> Option<(String, u16)> {
+    let (ip_hex, port_hex) = token.split_once(':')?;
+    if ip_hex.len() != 32 {
+        return None;
+    }
+    let port = u16::from_str_radix(port_hex, 16).ok()?;
+    // /proc/net/tcp6 stores four 32-bit host-endian words.
+    let mut octets = [0u8; 16];
+    for i in 0..4 {
+        let word = u32::from_str_radix(&ip_hex[i * 8..(i + 1) * 8], 16).ok()?;
+        let bytes = word.to_ne_bytes();
+        octets[i * 4..(i + 1) * 4].copy_from_slice(&bytes);
+    }
+    let v6 = Ipv6Addr::from(octets);
+    if let Some(v4) = v6.to_ipv4_mapped() {
+        Some((v4.to_string(), port))
+    } else {
+        Some((v6.to_string(), port))
+    }
+}
+
 fn parse_hex_ip_port(token: &str) -> Option<(String, u16)> {
     let (ip_hex, port_hex) = token.split_once(':')?;
     let raw_ip = u32::from_str_radix(ip_hex, 16).ok()?;
@@ -264,5 +326,19 @@ mod tests {
         assert_eq!(sockets[0].dst_ip, "203.0.113.77");
         assert_eq!(sockets[0].dst_port, 443);
         assert_eq!(sockets[0].inode, 98765);
+    }
+
+    #[test]
+    fn parses_proc_net_tcp6_including_ipv4_mapped() {
+        // IPv4-mapped ::ffff:203.0.113.77 -> 00000000 00000000 FFFF0000 4D7100CB on little-endian
+        let sample = "\
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 0000000000000000FFFF00000A00020F:C350 0000000000000000FFFF00004D7100CB:01BB 01 00000000:00000000 00:00000000 00000000  1000        0 55555 1 0 0 0
+";
+        let sockets = parse_proc_net_ipv6(sample, "tcp");
+        assert_eq!(sockets.len(), 1);
+        assert_eq!(sockets[0].dst_ip, "203.0.113.77");
+        assert_eq!(sockets[0].dst_port, 443);
+        assert_eq!(sockets[0].inode, 55555);
     }
 }

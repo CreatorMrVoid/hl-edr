@@ -20,8 +20,10 @@ detection:
       - /bin/bash
       - /bin/dash
       - /bin/ash
+      - /bin/busybox
       - /usr/bin/sh
       - /usr/bin/bash
+      - /usr/bin/busybox
   exclude:
     baseline_match: true
 false_positives:

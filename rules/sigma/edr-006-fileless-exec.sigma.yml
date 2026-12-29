@@ -18,6 +18,8 @@ detection:
     - /usr/bin/strace
     - /usr/bin/gdb
     - /usr/bin/systemd
+    - /usr/lib/systemd/systemd
+    - /lib/systemd/systemd
   selection:
     syscall:
     - '319'

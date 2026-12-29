@@ -18,6 +18,7 @@ ExecStart=/usr/local/bin/edr-collector \
     --audit-log /var/log/audit/audit.log \
     --output /var/log/edr/events.jsonl \
     --health-output /var/log/edr/health.json \
+    --audit-status-file /var/log/edr/audit_status.txt \
     --enable-journald \
     --max-events-per-sec 500 \
     --flush-interval-ms 1000 \

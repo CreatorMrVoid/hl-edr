@@ -7,16 +7,17 @@ use serde_json::json;
 use std::ffi::CString;
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Tracks sensor health metrics and detects auditd drops, high backlog, disk pressure,
-/// and excessive short-lived process ENOENT rates.
+/// and excessive unresolved process lookups.
 pub struct HealthMonitor {
     host: String,
     started_at: Instant,
     prev_audit_lost: Option<u64>,
+    audit_status_file: Option<PathBuf>,
 }
 
 impl HealthMonitor {
@@ -25,7 +26,13 @@ impl HealthMonitor {
             host: host.into(),
             started_at: Instant::now(),
             prev_audit_lost: None,
+            audit_status_file: None,
         }
+    }
+
+    pub fn with_audit_status_file(mut self, path: Option<PathBuf>) -> Self {
+        self.audit_status_file = path;
+        self
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -37,8 +44,13 @@ impl HealthMonitor {
         events_rate_limited: u64,
         proc_lookups: u64,
         proc_enoent: u64,
+        proc_unresolved: u64,
     ) -> (SensorHealthReport, Option<Event>) {
-        let audit_status = query_auditctl_status();
+        let audit_status = self
+            .audit_status_file
+            .as_deref()
+            .and_then(read_audit_status_file)
+            .or_else(query_auditctl_status);
         let mut warnings = Vec::new();
         let mut audit_lost_delta = 0u64;
 
@@ -92,9 +104,15 @@ impl HealthMonitor {
         } else {
             (proc_enoent as f64 / proc_lookups as f64) * 100.0
         };
-        if proc_lookups >= 20 && enoent_rate_pct >= 25.0 {
+        let unresolved_rate_pct = if proc_lookups == 0 {
+            0.0
+        } else {
+            (proc_unresolved as f64 / proc_lookups as f64) * 100.0
+        };
+        // Only warn when BOTH pid and ppid fallback fail at high rates.
+        if proc_lookups >= 50 && unresolved_rate_pct >= 50.0 {
             warnings.push(format!(
-                "high short-lived process ENOENT rate: {enoent_rate_pct:.1}%"
+                "high unresolved process cgroup rate (pid+ppid ENOENT): {unresolved_rate_pct:.1}%"
             ));
         }
 
@@ -148,13 +166,30 @@ impl HealthMonitor {
     }
 }
 
-pub fn query_auditctl_status() -> Option<AuditStatus> {
-    let output = Command::new("auditctl").arg("-s").output().ok()?;
-    if !output.status.success() {
+fn read_audit_status_file(path: &Path) -> Option<AuditStatus> {
+    let meta = fs::metadata(path).ok()?;
+    let modified = meta.modified().ok()?;
+    if modified.elapsed().ok()? > Duration::from_secs(300) {
         return None;
     }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Some(AuditStatus::parse_auditctl_output(&stdout))
+    let content = fs::read_to_string(path).ok()?;
+    let st = AuditStatus::parse_auditctl_output(&content);
+    if st.pid == 0 && st.backlog_limit == 0 && st.enabled == 0 {
+        return None;
+    }
+    Some(st)
+}
+
+pub fn query_auditctl_status() -> Option<AuditStatus> {
+    for bin in ["/usr/sbin/auditctl", "/sbin/auditctl", "auditctl"] {
+        if let Ok(output) = Command::new(bin).arg("-s").output() {
+            if output.status.success() {
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                return Some(AuditStatus::parse_auditctl_output(&stdout));
+            }
+        }
+    }
+    None
 }
 
 pub fn read_self_rss_kb() -> Option<u64> {
