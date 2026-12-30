@@ -139,6 +139,13 @@ pub fn convert_to_sigma(rule: &DetectionRule) -> SigmaRule {
             );
             has_filter = true;
         }
+        if !ex.process_cmdline_regex_in.is_empty() {
+            filter.insert(
+                serde_yaml_ng::Value::String("CommandLine|re".to_string()),
+                to_yaml_seq(&ex.process_cmdline_regex_in),
+            );
+            has_filter = true;
+        }
         if !ex.target_dst_port_in.is_empty() {
             let ports: Vec<serde_yaml_ng::Value> = ex
                 .target_dst_port_in

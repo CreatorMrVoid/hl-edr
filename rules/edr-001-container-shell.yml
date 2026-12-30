@@ -26,6 +26,10 @@ detection:
       - /usr/bin/busybox
   exclude:
     baseline_match: true
+    process.cmdline_regex_in:
+      # Strict anchored exclusion for PostgreSQL Docker CMD-SHELL healthcheck only
+      # (blocks shell metacharacters like ';', '&&', '|', '$()' to prevent bypass)
+      - '^(/bin/sh|/bin/ash|sh) -c pg_isready( -(U|d|h|p) [A-Za-z0-9_.-]+| -q)*$'
 false_positives:
   - Planlı bakım sırasında yönetici tarafından manuel docker exec kullanımı
   - Container sağlık kontrolü (HEALTHCHECK) komutlarının kabuk çağırması

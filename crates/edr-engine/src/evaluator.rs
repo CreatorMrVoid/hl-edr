@@ -202,6 +202,17 @@ fn matches_rule(compiled: &CompiledRule, event: &Event, is_baseline: bool) -> bo
                 }
             }
         }
+        if !compiled.exclude_cmdline_regexes.is_empty() {
+            if let Some(ref cmd) = event.process.cmdline {
+                if compiled
+                    .exclude_cmdline_regexes
+                    .iter()
+                    .any(|re| re.is_match(cmd))
+                {
+                    return false;
+                }
+            }
+        }
         if !ex.container_service_tag_in.is_empty()
             && ex
                 .container_service_tag_in

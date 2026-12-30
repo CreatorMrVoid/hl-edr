@@ -10,6 +10,7 @@ pub struct CompiledRule {
     pub rule: DetectionRule,
     pub exe_regex: Option<Regex>,
     pub cmdline_regex: Option<Regex>,
+    pub exclude_cmdline_regexes: Vec<Regex>,
 }
 
 /// Loads and strictly validates all `*.yml` / `*.yaml` rules from `dir`.
@@ -63,12 +64,25 @@ pub fn load_rules_from_dir(dir: &Path) -> Result<Vec<CompiledRule>, String> {
             &rule.id,
             "process.cmdline_regex",
         )?;
+        let mut exclude_cmdline_regexes = Vec::new();
+        if let Some(ref ex) = rule.detection.exclude {
+            for pat in &ex.process_cmdline_regex_in {
+                let re = Regex::new(pat).map_err(|e| {
+                    format!(
+                        "invalid regex in {} (exclude.process.cmdline_regex_in): {e}",
+                        rule.id
+                    )
+                })?;
+                exclude_cmdline_regexes.push(re);
+            }
+        }
 
         if rule.status != RuleStatus::Disabled {
             compiled.push(CompiledRule {
                 rule,
                 exe_regex,
                 cmdline_regex,
+                exclude_cmdline_regexes,
             });
         }
     }

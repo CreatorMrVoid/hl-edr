@@ -56,3 +56,16 @@ Kural bazlı False Positive (FP) azaltma kayıtları ve Detection-as-Code regres
 * **Uygulanan İyileştirme:**
   * `process.exe_in` listesine `/bin/busybox` ve `/usr/bin/busybox` eklendi; malicious fixture setine Alpine busybox senaryosu eklendi.
 * **Sonuç:** Alpine tabanlı medya/proxy container'larında shell tespiti sağlandı.
+
+---
+
+## Tuning Kaydı #5 — `EDR-001` (PostgreSQL Alpine `CMD-SHELL` Healthcheck FP Azaltma)
+
+* **Tarih:** 2026-12-30
+* **Etkilenen Kural:** `rules/edr-001-container-shell.yml` (`T1059.004`)
+* **Canlı Ortam Gözlemi:**
+  * `postgres:16-alpine` container'ındaki Docker `CMD-SHELL` healthcheck (`pg_isready -U <user> -d <db>`) her 5 saniyede bir `/bin/sh` (`/bin/busybox`) çalıştırdığı için 5 dakikalık cooldown doldukça sürekli `EDR-001` alarmı üretiyordu.
+* **Uygulanan İyileştirme:**
+  * Tüm container'ı istisnaya almak yerine `edr-engine`'e `exclude.process.cmdline_regex_in` desteği eklendi ve yalnızca tam sabitlenmiş (anchored) `^(/bin/sh|/bin/ash|sh) -c pg_isready( -(U|d|h|p) [A-Za-z0-9_.-]+| -q)*$` kalıbı hariç tutuldu.
+  * Kabuk metakarakterleri (`;`, `&&`, `|`, `$()`) eşleşmeye dahil edilmediği için saldırganın healthcheck komutunu taklit ederek kuralı atlatması engellendi; bu senaryo için hem benign hem command-injection bypass malicious fixture testi eklendi.
+* **Sonuç:** PostgreSQL healthcheck FP oranı **%100 → %0.0**; bypass girişiminde TP **%100.0**.

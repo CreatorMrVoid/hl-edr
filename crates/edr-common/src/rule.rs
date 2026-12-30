@@ -56,6 +56,8 @@ pub struct ExcludeSpec {
     pub baseline_match: Option<bool>,
     #[serde(rename = "process.exe_in", default)]
     pub process_exe_in: Vec<String>,
+    #[serde(rename = "process.cmdline_regex_in", default)]
+    pub process_cmdline_regex_in: Vec<String>,
     #[serde(rename = "container.service_tag_in", default)]
     pub container_service_tag_in: Vec<String>,
     #[serde(rename = "target.dst_port_in", default)]
