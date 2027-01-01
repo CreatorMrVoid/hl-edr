@@ -181,17 +181,4 @@ Inspect alerts, correlate multi-stage incidents, generate Markdown timelines wit
    ./scripts/stress_test_phase1.sh 500
    ```
 
----
 
-## Completed Phases & Engineering Evidence
-
-* [x] **Phase 1 — Host Telemetry, Normalization & Sensor Health:** `edr-common`, `edr-collector`, narrowed `auditd` rules (`-f 1`, `-b 8192`), `journald` SSH adapter, cgroup v2 + `ppid` fallback container enrichment, buffered JSONL writer, rate limiter, self-monitoring health snapshots, and hardened `systemd` units.
-* [x] **Phase 2 — Detection-as-Code Engine & Telegram Notifier:** `edr-engine` (`PrivateNetwork=yes`), `EDR-000`–`EDR-004`, GitHub Actions CI TP/FP regression gate, [docs/tuning-log.md](docs/tuning-log.md), and push-only sanitized `edr-notifier` Telegram Bot + Dead-Man's Switch heartbeat.
-* [x] **Phase 3 — Selective eBPF Flow & DNS Telemetry:** `edr-netflow` dual-backend collector ([deploy/ebpf/edr_netflow.bpf.c](deploy/ebpf/edr_netflow.bpf.c) + `/proc/net` fallback), kernel/userspace WebRTC UDP media exclusion, TTL DNS correlation cache, statistical periodicity (CV) egress beaconing (`EDR-005` / `T1071`), and fileless `memfd_create`/`ptrace` detection (`EDR-006` / `T1620`).
-* [x] **Phase 4 — Incident Management, Triage CLI & Sigma Bridge:** `edr-cli` incident correlator, single-command Markdown timeline + process tree generator, Sigma YAML export ([rules/sigma/](rules/sigma/)), [docs/threat-model.md](docs/threat-model.md), and simulated incident reports under [docs/incidents/](docs/incidents/).
-
----
-
-## Repository Hygiene
-
-No real server IP addresses, hostnames, domains, credentials, Telegram bot tokens, or production logs are stored in this repository. All fixtures use RFC 5737 documentation IPs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`) and anonymized `.example` templates.
